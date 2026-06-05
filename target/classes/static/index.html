@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Biblioteca UI</title>
+    <style>
+      body {
+        font-family: Arial, Helvetica, sans-serif;
+        margin: 24px;
+      }
+      .row {
+        margin-bottom: 12px;
+      }
+      label {
+        display: block;
+        margin-bottom: 6px;
+      }
+      input {
+        padding: 6px;
+        width: 320px;
+      }
+      button {
+        padding: 8px 12px;
+        margin-right: 8px;
+      }
+      pre {
+        background: #f6f8fa;
+        padding: 12px;
+        border-radius: 6px;
+        max-height: 240px;
+        overflow: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Biblioteca — Interfaz</h1>
+    <p>
+      Usa los botones para crear usuarios, libros, prestar y devolver. Los UUIDs
+      creados se almacenan abajo para usarlos en operaciones.
+    </p>
+
+    <div class="row">
+      <h3>Crear usuario</h3>
+      <label>Nombre</label>
+      <input id="usuario-nombre" placeholder="Juan Perez" />
+      <button id="btn-crear-usuario">Crear usuario</button>
+    </div>
+
+    <div class="row">
+      <h3>Crear libro</h3>
+      <label>Título</label>
+      <input id="libro-titulo" placeholder="Programación Java" />
+      <label>ISBN</label>
+      <input id="libro-isbn" placeholder="978-..." />
+      <button id="btn-crear-libro">Crear libro</button>
+    </div>
+
+    <div class="row">
+      <h3>Prestar libro</h3>
+      <label>Libro UUID</label>
+      <input id="prestar-libro-id" placeholder="Libro UUID" />
+      <label>Usuario UUID</label>
+      <input id="prestar-usuario-id" placeholder="Usuario UUID" />
+      <button id="btn-prestar">Prestar</button>
+    </div>
+
+    <div class="row">
+      <h3>Devolver préstamo</h3>
+      <label>Préstamo UUID</label>
+      <input id="devolver-prestamo-id" placeholder="Prestamo UUID" />
+      <button id="btn-devolver">Devolver</button>
+    </div>
+
+    <div class="row">
+      <button id="btn-listar-activos">Listar préstamos activos</button>
+      <button id="btn-h2">Abrir H2 console</button>
+    </div>
+
+    <h3>Últimos IDs</h3>
+    <div>
+      <div>Usuario: <span id="last-usuario">-</span></div>
+      <div>Libro: <span id="last-libro">-</span></div>
+      <div>Préstamo: <span id="last-prestamo">-</span></div>
+    </div>
+
+    <h3>Respuesta</h3>
+    <pre id="output">Listo.</pre>
+
+    <script>
+      const out = (id) => {
+        document.getElementById("output").textContent = id;
+      };
+      const setLast = (k, v) => {
+        document.getElementById(k).textContent = v;
+      };
+
+      async function postJson(path, body) {
+        const res = await fetch(path, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        return res;
+      }
+
+      document.getElementById("btn-crear-usuario").onclick = async () => {
+        const nombre =
+          document.getElementById("usuario-nombre").value || "Anonimo";
+        const res = await postJson("/usuarios", { nombre });
+        const text = await res.text();
+        try {
+          const json = JSON.parse(text);
+          setLast("last-usuario", json.id);
+          out(JSON.stringify(json, null, 2));
+        } catch (e) {
+          out(text);
+        }
+      };
+
+      document.getElementById("btn-crear-libro").onclick = async () => {
+        const titulo =
+          document.getElementById("libro-titulo").value || "Sin título";
+        const isbn = document.getElementById("libro-isbn").value || "";
+        const res = await postJson("/libros", { titulo, isbn });
+        const text = await res.text();
+        try {
+          const json = JSON.parse(text);
+          setLast("last-libro", json.id);
+          out(JSON.stringify(json, null, 2));
+        } catch (e) {
+          out(text);
+        }
+      };
+
+      document.getElementById("btn-prestar").onclick = async () => {
+        const libroId =
+          document.getElementById("prestar-libro-id").value ||
+          document.getElementById("last-libro").textContent;
+        const usuarioId =
+          document.getElementById("prestar-usuario-id").value ||
+          document.getElementById("last-usuario").textContent;
+        if (!libroId || !usuarioId) {
+          out("Falta libroId o usuarioId");
+          return;
+        }
+        const body = { libroId, usuarioId };
+        const res = await postJson("/prestamos", body);
+        const text = await res.text();
+        try {
+          const json = JSON.parse(text);
+          setLast("last-prestamo", json.id);
+          out(JSON.stringify(json, null, 2));
+        } catch (e) {
+          out(text);
+        }
+      };
+
+      document.getElementById("btn-devolver").onclick = async () => {
+        const prestamoId =
+          document.getElementById("devolver-prestamo-id").value ||
+          document.getElementById("last-prestamo").textContent;
+        if (!prestamoId) {
+          out("Falta prestamoId");
+          return;
+        }
+        const res = await fetch("/prestamos/devolver", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ prestamoId }),
+        });
+        if (res.ok) {
+          out("Préstamo devuelto correctamente");
+        } else {
+          out(await res.text());
+        }
+      };
+
+      document.getElementById("btn-listar-activos").onclick = async () => {
+        const res = await fetch("/prestamos/activos");
+        const json = await res.json();
+        out(JSON.stringify(json, null, 2));
+      };
+
+      document.getElementById("btn-h2").onclick = () => {
+        window.open("/h2-console", "_blank");
+      };
+    </script>
+  </body>
+</html>
