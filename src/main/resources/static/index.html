@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gestor de Préstamos de Biblioteca</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        margin: 20px;
+        background: #f8f9fa;
+      }
+      h1,
+      h2 {
+        color: #333;
+      }
+      .card {
+        background: white;
+        padding: 16px;
+        margin: 12px 0;
+        border-radius: 8px;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+      }
+      label {
+        display: block;
+        margin: 8px 0 4px;
+      }
+      input {
+        width: 100%;
+        padding: 8px;
+        margin-bottom: 12px;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+      }
+      button {
+        background: #007bff;
+        border: none;
+        color: white;
+        padding: 10px 16px;
+        border-radius: 4px;
+        cursor: pointer;
+      }
+      button:hover {
+        background: #0056b3;
+      }
+      pre {
+        background: #eef2f7;
+        padding: 12px;
+        border-radius: 6px;
+        overflow: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Gestor de Préstamos de Biblioteca</h1>
+    <div class="card">
+      <h2>Usuarios</h2>
+      <label for="usuarioNombre">Nombre del usuario</label>
+      <input id="usuarioNombre" type="text" placeholder="Ej. María Pérez" />
+      <button onclick="crearUsuario()">Crear usuario</button>
+      <button onclick="cargarUsuarios()">Cargar usuarios</button>
+      <pre id="usuariosOutput">Usuarios cargados aquí...</pre>
+    </div>
+
+    <div class="card">
+      <h2>Libros</h2>
+      <label for="libroTitulo">Título del libro</label>
+      <input
+        id="libroTitulo"
+        type="text"
+        placeholder="Ej. Cien años de soledad"
+      />
+      <button onclick="crearLibro()">Crear libro</button>
+      <button onclick="cargarLibros()">Cargar todos los libros</button>
+      <button onclick="cargarLibrosDisponibles()">
+        Cargar libros disponibles
+      </button>
+      <pre id="librosOutput">Libros cargados aquí...</pre>
+    </div>
+
+    <div class="card">
+      <h2>Préstamos</h2>
+      <label for="prestamoUsuarioId">ID de usuario</label>
+      <input id="prestamoUsuarioId" type="number" placeholder="Ej. 1" />
+      <label for="prestamoLibroId">ID de libro</label>
+      <input id="prestamoLibroId" type="number" placeholder="Ej. 1" />
+      <button onclick="prestarLibro()">Prestar libro</button>
+      <label for="devolverLibroId">ID de libro para devolver</label>
+      <input id="devolverLibroId" type="number" placeholder="Ej. 1" />
+      <button onclick="devolverLibro()">Devolver libro</button>
+      <button onclick="cargarPrestamos()">Cargar préstamos</button>
+      <button onclick="cargarPrestamosUsuario()">
+        Cargar préstamos por usuario
+      </button>
+      <pre id="prestamosOutput">Préstamos cargados aquí...</pre>
+    </div>
+
+    <script>
+      const usuariosOutput = document.getElementById("usuariosOutput");
+      const librosOutput = document.getElementById("librosOutput");
+      const prestamosOutput = document.getElementById("prestamosOutput");
+
+      async function crearUsuario() {
+        const nombre = document.getElementById("usuarioNombre").value.trim();
+        if (!nombre) {
+          alert("Ingrese el nombre del usuario");
+          return;
+        }
+        const result = await fetch("/api/usuarios", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ nombre }),
+        });
+        const body = await result.json();
+        usuariosOutput.textContent = JSON.stringify(body, null, 2);
+        cargarUsuarios();
+      }
+
+      async function crearLibro() {
+        const titulo = document.getElementById("libroTitulo").value.trim();
+        if (!titulo) {
+          alert("Ingrese el título del libro");
+          return;
+        }
+        const result = await fetch("/api/libros", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ titulo }),
+        });
+        const body = await result.json();
+        librosOutput.textContent = JSON.stringify(body, null, 2);
+        cargarLibros();
+      }
+
+      async function cargarUsuarios() {
+        const result = await fetch("/api/usuarios");
+        const body = await result.json();
+        usuariosOutput.textContent = JSON.stringify(body, null, 2);
+      }
+
+      async function cargarLibros() {
+        const result = await fetch("/api/libros");
+        const body = await result.json();
+        librosOutput.textContent = JSON.stringify(body, null, 2);
+      }
+
+      async function cargarLibrosDisponibles() {
+        const result = await fetch("/api/libros/disponibles");
+        const body = await result.json();
+        librosOutput.textContent = JSON.stringify(body, null, 2);
+      }
+
+      async function prestarLibro() {
+        const usuarioId = Number(
+          document.getElementById("prestamoUsuarioId").value,
+        );
+        const libroId = Number(
+          document.getElementById("prestamoLibroId").value,
+        );
+        if (!usuarioId || !libroId) {
+          alert("Ingrese usuario y libro");
+          return;
+        }
+        const result = await fetch("/api/prestamos", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ usuarioId, libroId }),
+        });
+        const body = await result.json();
+        prestamosOutput.textContent = JSON.stringify(body, null, 2);
+        cargarPrestamos();
+      }
+
+      async function devolverLibro() {
+        const libroId = Number(
+          document.getElementById("devolverLibroId").value,
+        );
+        if (!libroId) {
+          alert("Ingrese el ID del libro");
+          return;
+        }
+        const result = await fetch(`/api/prestamos/devolver/${libroId}`, {
+          method: "PUT",
+        });
+        const body = await result.text();
+        prestamosOutput.textContent = body;
+        cargarLibrosDisponibles();
+        cargarPrestamos();
+      }
+
+      async function cargarPrestamos() {
+        const result = await fetch("/api/prestamos");
+        const body = await result.json();
+        prestamosOutput.textContent = JSON.stringify(body, null, 2);
+      }
+
+      async function cargarPrestamosUsuario() {
+        const usuarioId = Number(
+          document.getElementById("prestamoUsuarioId").value,
+        );
+        if (!usuarioId) {
+          alert("Ingrese el ID de usuario");
+          return;
+        }
+        const result = await fetch(`/api/prestamos/usuario/${usuarioId}`);
+        const body = await result.json();
+        prestamosOutput.textContent = JSON.stringify(body, null, 2);
+      }
+    </script>
+  </body>
+</html>
